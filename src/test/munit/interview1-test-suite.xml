@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="interview1-test-suite.xml" />
+	<munit:test name="interview1-test-suite-post:\user\sync:application\json:interview1-configTest" doc:id="0c307c8d-5a7a-4ed0-be90-3afbd3418477" description="Test">
+		<munit:behavior >
+			<munit:set-event doc:name="Set Event" doc:id="3ced3472-0260-4136-bd1f-2508a431ceb2" >
+				<munit:payload value='#[{&#10;  "page": 1000,&#10;  "lastmodifiedDate": "2025-05-09",&#10;  "users": [&#10;    {&#10;      "userid": 101,&#10;      "username": "raj",&#10;      "email": "xrajk@gmail.com",&#10;    "phonenumber": "9885443617"&#10;    },&#10;     {&#10;      "userid": 102,&#10;      "username": "paul",&#10;      "email": "pk@gmail.com",&#10;    "phonenumber": "1234567"&#10;    }&#10;  ]&#10;}]' />
+			</munit:set-event>
+			<munit-tools:mock-when doc:name="Mock when" doc:id="f5371558-e608-4307-ba70-41ca9c7fc32f" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="PUT" attributeName="method" />
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="5f333686-cbad-405c-b33a-a18d76dbc76c" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="https://api.restful-api.dev/objects" attributeName="url" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[{&#10;	"message":"success"&#10;}]' />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to post:\user\sync:application\json:interview1-config" doc:id="db6b0319-5b50-4f2b-9d53-50874fc4e64e" name="post:\user\sync:application\json:interview1-config"/>
+		</munit:execution>
+	</munit:test>
+	<munit:test name="interview1-test-suite-post:\user\sync:application\json:duplicates-configTest" doc:id="14c2c089-4ff1-4af9-9cdd-c9fec56b7f6e" description="Test">
+		<munit:behavior >
+			<munit:set-event doc:name="Set Event" doc:id="1052618a-b7da-4e35-b157-53c18126234b" >
+				<munit:payload value='#[{&#10;  "page": 1000,&#10;  "lastmodifiedDate": "2025-05-09",&#10;  "users": [&#10;    {&#10;      "userid": 101,&#10;      "username": "raj",&#10;      "email": "xrajk@gmail.com",&#10;    "phonenumber": "9885443617"&#10;    },&#10;     {&#10;      "userid": 102,&#10;      "username": "paul",&#10;      "email": "pk@gmail.com",&#10;    "phonenumber": "1234567"&#10;    }&#10;  ]&#10;}]' />
+			</munit:set-event>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to post:\user\sync:application\json:interview1-config" doc:id="15447ae1-d947-406c-8c4a-e013b26c6b3b" name="post:\user\sync:application\json:interview1-config"/>
+		</munit:execution>
+		</munit:test>
+		<munit:test name="interview1-test-suite-post:\user\sync:application\json:error" doc:id="3443f411-f2c5-4653-9fe9-920e62020f7a" description="Test">
+		<munit:behavior >
+			<munit:set-event doc:name="Set Event" doc:id="2353bde8-4018-4ef9-80a8-e6de89cdd17e" >
+				<munit:payload value='#[{&#10;  "page": 1000,&#10;  "lastmodifiedDate": "2025-05-09",&#10;  "users": [&#10;    {&#10;      "userid": 101,&#10;      "username": "raj",&#10;      "email": "xrajk@gmail.com",&#10;    "phonenumber": "9885443617"&#10;    },&#10;     {&#10;      "userid": 102,&#10;      "username": "paul",&#10;      "email": "pk@gmail.com",&#10;    "phonenumber": "1234567"&#10;    }&#10;  ]&#10;}]' />
+			</munit:set-event>
+			<munit-tools:mock-when doc:name="Mock when" doc:id="a8156da0-c92d-46fd-8494-578c5666a8a7" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="PUT" attributeName="method" />
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="5f333686-cbad-405c-b33a-a18d76dbc76c" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="https://api.restful-api.dev/objects" attributeName="url" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			
+</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to post:\user\sync:application\json:interview1-config" doc:id="da985832-eee2-4d46-bd0c-e9ba318e1ffb" name="post:\user\sync:application\json:interview1-config"/>
+		</munit:execution>
+	</munit:test>
+
+
+</mule>

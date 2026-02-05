@@ -1,0 +1,80 @@
+#%RAML 1.0
+title: sync api
+version: v1
+baseUri: http://sync.api.com/{version}
+mediaType: 
+- application/json
+types:
+  request:
+    type: object
+    properties:
+      page:
+        type: number
+        required: true
+      lastmodifiedDate:
+        type: date-only
+      users:
+        type: array
+        items:
+          type: object
+          properties:
+            userid:
+              type: number
+            username:
+              type: string
+            email:
+              type: string
+              pattern: ^.+@.+\..+$
+              required: false
+            phonenumber:
+              type: string
+              pattern: "[0-9|-]+"
+              required: false
+securitySchemes:
+  Oauth2.0:
+    type: OAuth 2.0
+    describedBy:
+      headers:
+        Authorization:
+          type: string
+      responses:
+        401:
+          description: unauthorized
+        403:
+          description: bad token
+/user/sync:
+  post:
+    body:
+      application/json:
+        type: request
+        example:
+          {
+            page: 1000,
+            lastmodifiedDate: 2025-05-04,
+            users:[{
+              userid: 101,
+              username: "raj",
+              email: "xrajk@gmail.com",
+              phonenumber: "9885443617"
+          }]
+          } 
+    responses:
+      200:
+        body:
+          application/json:
+            type: object
+            example:
+              {
+                "message": "record has been sync perfectly"
+              }
+      500:
+        body:
+          application/json:
+            type: object
+            example:
+              {
+                "correlationid":"1234",
+                "message": "page level fatal error"
+              }
+      
+

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:file="http://www.mulesoft.org/schema/mule/file"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd 
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd 
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+	<os:object-store name="Object_store" doc:name="Object store" doc:id="4896635d-27e2-40bd-9fdc-84d9a5e91866" maxEntries="1000" entryTtl="5" entryTtlUnit="MINUTES" expirationInterval="5" />
+	<flow name="record" doc:id="62cb95ca-a6c3-4d42-947d-01fe42f0e901" >
+		<set-variable value="#[(payload.userid as String) ++ &#10;(vars.orginalPayload.lastmodifiedDate)]" doc:name="keyname" doc:id="b6087c2d-e7f7-42ff-9714-3c89b6b83942" variableName="keyname" />
+		<set-variable value="#[payload]" doc:name="recordPayload" doc:id="29db3cd5-0be4-4b5a-bde5-59dc94b110da" variableName="recordPayload"/>
+		<os:contains doc:name="check if key exists" doc:id="fd25d5f1-8804-491e-9fb7-c3faa72b8562" objectStore="Object_store" key="#[vars.keyname]" />
+		<choice doc:name="Choice" doc:id="9713a8e2-48d1-469e-a71d-4321d3eb8561" >
+			<when expression="#[payload == true]">
+				<set-variable value="#[(vars.notprocessed + 1)]" doc:name="notprocessed" doc:id="7c70c37d-fcf0-4e31-883b-33a37134b6a2" variableName="notprocessed"/>
+				<logger level="INFO" doc:name="Log unprocessed record" doc:id="e80aeb3a-9944-4a01-a5b3-6686296d8182" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"correlationid": vars.correlationid,&#10;	"notprocessed": vars.notprocessed,&#10;	"record": "notprocessed"&#10;	&#10;}]' />
+				<ee:transform doc:name="Transform Message" doc:id="f6ac6d39-cd9b-4f3b-b238-78de0e7f09b1" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+{
+	"message":"duplicate record pls pass the unique record"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise >
+				<try doc:name="Try" doc:id="af67f9e5-87b5-454d-8a4e-e7477bf6044a" >
+					<ee:transform doc:name="Transform Message" doc:id="7902bb1b-ab7a-4c30-9341-98d9d56fd835">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	email: vars.recordPayload.email default "",
+	phone: vars.recordPayload.phonenumber default "2333" 
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+					<until-successful maxRetries="3" doc:name="Until Successful" doc:id="9a8983de-43be-406a-b61a-d4c1ce9441ed" millisBetweenRetries="1000">
+						<http:request method="PUT" doc:name="Request" doc:id="5f333686-cbad-405c-b33a-a18d76dbc76c" url="https://api.restful-api.dev/objects">
+					<reconnect count="3" />
+				</http:request>
+
+				</until-successful>
+					<os:store doc:name="Store the key" doc:id="ddd52089-6751-4f6d-8b41-d78e125bc674" key="#[vars.keyname]" objectStore="Object_store" />
+					<set-variable value="#[(vars.success + 1)]" doc:name="success" doc:id="e09d7839-4c70-40ad-bbdf-7d7caed39302" variableName="success" />
+					<logger level="INFO" doc:name="Log success record" doc:id="79da4b37-37a0-4182-9bde-e4bc164ef718" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"correlationid": vars.correlationid,&#10;	"success": vars.success,&#10;	"record": "success"&#10;	&#10;}]' />
+					<error-handler >
+						<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="96c78273-96f8-47be-98d3-15cf7e54948c" >
+							<ee:transform doc:name="Transform Message" doc:id="9ae283d0-32d9-4e3b-9a81-704976f8b66a">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	(vars.recordPayload),
+	"errorMessage": error.description
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+							<set-variable value="#[(vars.failed + 1)]" doc:name="failed" doc:id="7031f7a6-04e0-4d2c-bd70-2f193f972338" variableName="failed" />
+							<logger level="INFO" doc:name="Log Failed record" doc:id="b9426b6b-dfa1-48e2-aa68-4f118e33ac6c" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"correlationid": vars.correlationid,&#10;	"failed": vars.failed,&#10;	"record": "failed"&#10;	&#10;}]' />
+							<file:write doc:name="Write" doc:id="707df433-cde1-48f6-b8c8-aebcc4dc5231" path="D:\testingFile\fsd.txt" mode="APPEND" />
+						</on-error-continue>
+					</error-handler>
+				</try>
+			</otherwise>
+		</choice>
+		<ee:transform doc:name="Transform Message" doc:id="dfd1af43-d91b-4653-afa1-356d012236b8">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    correlationId: correlationId,
+    status: "Completed",
+    summary: {
+        total: vars.notprocessed,
+        processed: vars.success,
+        failed: vars.failed
+    }
+    
+    }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+		<error-handler>
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="10f6fbf3-12f8-4042-bc6f-7023e68a63b0" >
+				<ee:transform doc:name="Transform Message" doc:id="d3b48edb-8462-48cf-8e47-02522a79ac5c" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+[
+            {
+              message: "Page level failure",
+              correlationId: vars.correlationId
+            }
+            ]]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="500" doc:name="httpStatus" doc:id="165d5dac-c44d-4c71-bac6-dff484965291" variableName="httpStatus"/>
+			</on-error-propagate>
+
+		</error-handler>
+	
+</flow></mule>
